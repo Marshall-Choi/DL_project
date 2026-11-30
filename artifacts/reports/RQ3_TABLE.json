@@ -1,0 +1,47 @@
+[
+  {
+    "split": "random_split",
+    "label": "Random (per-class shuffle, seed 12321)",
+    "seed": 12321,
+    "best": 0.9929896907216494,
+    "best_epoch": 83,
+    "last": 0.9905154639175258,
+    "last10": 0.9911752577319588,
+    "last10_std": 0.0010134602661809801,
+    "train_loss_last": 0.012024173538336994,
+    "leak_med": 1.0,
+    "leak_p90": 1.0,
+    "test15": 1142,
+    "test17": 1283
+  },
+  {
+    "split": "block_split",
+    "label": "Block, file-index order (5 blocks/class)",
+    "seed": 12321,
+    "best": 0.9929896907216494,
+    "best_epoch": 57,
+    "last": 0.9909278350515464,
+    "last10": 0.9909690721649487,
+    "last10_std": 0.0003425411902234542,
+    "train_loss_last": 0.011899174588784445,
+    "leak_med": 1.0,
+    "leak_p90": 1.0,
+    "test15": 1237,
+    "test17": 1188
+  },
+  {
+    "split": "block_az_split",
+    "label": "Block, azimuth order (5 sectors/class)",
+    "seed": 12321,
+    "best": 0.8956701030927835,
+    "best_epoch": 91,
+    "last": 0.894020618556701,
+    "last10": 0.8919175257731957,
+    "last10_std": 0.0017245792714496015,
+    "train_loss_last": 0.010537319422886802,
+    "leak_med": 9.0,
+    "leak_p90": 15.00000799999998,
+    "test15": 1161,
+    "test17": 1264
+  }
+]
