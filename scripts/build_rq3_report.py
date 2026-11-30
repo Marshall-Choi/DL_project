@@ -59,6 +59,24 @@ def main() -> None:
                 }
             )
 
+    # Official SOC re-trained on this machine (same pipeline), if available.
+    soc_runs = sorted((args.runs_dir / "rq3_soc").glob("seed_*/metrics.json"))
+    for i, mp in enumerate(soc_runs):
+        m = json.loads(mp.read_text(encoding="utf-8"))
+        acc = np.array([h["test_acc"] for h in m["history"]])
+        cm = np.load(mp.parent / "confusion_matrix.npy")
+        recalls = {("soc", m["seed"]): np.diag(cm) / cm.sum(1), **recalls}
+        rows.insert(i, {
+            "split": "soc", "label": "Official SOC 17°→15°, re-trained here", "seed": m["seed"],
+            "best": m["best_test_acc"], "best_epoch": m["best_epoch"],
+            "last": float(acc[-1]), "last10": float(acc[-10:].mean()),
+            "last10_std": float(acc[-10:].std()),
+            "train_loss_last": m["history"][-1]["train_loss"],
+            "leak_med": soc_leak["nearest_train_az_deg_median"],
+            "leak_p90": soc_leak["nearest_train_az_deg_p90"],
+            "test15": int(cm.sum()), "test17": 0,
+        })
+
     L = []
     L.append("# RQ3 — Does the train/test split inflate accuracy? (FP32 A-ConvNet, from scratch)\n")
     L.append("Same model, hyperparameters and patch pipeline as the SOC baseline "
@@ -67,7 +85,7 @@ def main() -> None:
              "per-class test counts equal SOC. Device: Apple MPS.\n")
     L.append("| Split | Seed | Best test acc (epoch) | Last epoch | Mean last 10 | Nearest train azimuth, median / p90 | Test chips 15° / 17° |")
     L.append("|---|---|---|---|---|---|---|")
-    L.append(f"| Official SOC 17°→15° (RQ1) | 12321 | {pct(SOC_FP32_ACC)} | – | – | "
+    L.append(f"| Official SOC 17°→15° (RQ1, other machine) | 12321 | {pct(SOC_FP32_ACC)} | – | – | "
              f"{soc_leak['nearest_train_az_deg_median']:.0f}° / {soc_leak['nearest_train_az_deg_p90']:.0f}° "
              f"(different depression) | 2425 / 0 |")
     for r in rows:

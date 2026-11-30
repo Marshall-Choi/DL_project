@@ -1,5 +1,20 @@
 [
   {
+    "split": "soc",
+    "label": "Official SOC 17\u00b0\u219215\u00b0, re-trained here",
+    "seed": 12321,
+    "best": 0.985979381443299,
+    "best_epoch": 51,
+    "last": 0.979381443298969,
+    "last10": 0.9808247422680413,
+    "last10_std": 0.0015235425321163906,
+    "train_loss_last": 0.011128216060950711,
+    "leak_med": 0.0,
+    "leak_p90": 1.0,
+    "test15": 2425,
+    "test17": 0
+  },
+  {
     "split": "random_split",
     "label": "Random (per-class shuffle, seed 12321)",
     "seed": 12321,
