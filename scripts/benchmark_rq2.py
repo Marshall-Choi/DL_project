@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "engine/build/aconvnet_int8"
 FP32_CKPT = ROOT / "artifacts/checkpoints/fp32_chen_seed12321.pt"
 OUT = ROOT / "runs/rq2"
+RAW = ROOT / "artifacts/reports/rq2_raw"  # tracked copies of the measured numbers
 
 CPP_CONFIGS = [
     # (label, package, mode)
@@ -103,7 +104,8 @@ def main() -> None:
     parser.add_argument("--report-only", action="store_true", help="rewrite the report from runs/rq2/benchmark.json")
     args = parser.parse_args()
     if args.report_only:
-        write_reports(json.loads((OUT / "benchmark.json").read_text()), args.report)
+        src = OUT / "benchmark.json" if (OUT / "benchmark.json").is_file() else RAW / "benchmark_laptop.json"
+        write_reports(json.loads(src.read_text()), args.report)
         print(f"wrote {args.report} and {args.report.with_name(args.report.stem + '_ko.md')}")
         return
 
@@ -201,6 +203,8 @@ def main() -> None:
     s["compression_ratio_params"] = round(s["fp32_param_bytes"] / s["int8_total_param_bytes"], 2)
 
     (OUT / "benchmark.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+    RAW.mkdir(parents=True, exist_ok=True)
+    (RAW / "benchmark_laptop.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     write_reports(results, args.report)
     print(f"wrote {OUT / 'benchmark.json'} and {args.report}")
 
@@ -258,14 +262,50 @@ def accuracy_section_ko() -> list[str]:
     return out
 
 
+def _colab() -> dict | None:
+    p = RAW / "benchmark_colab_cpu.json"
+    return json.loads(p.read_text()) if p.is_file() else None
+
+
+def colab_section_en() -> list[str]:
+    c = _colab()
+    if not c:
+        return []
+    out = [f"### Second CPU: {c['machine']['cpu']}, no AVX-512 VNNI (plain C++ path)", "",
+           "| Engine | p50 (ms) |", "|---|---|"]
+    out += [f"| {k} | {v:.2f} |" for k, v in c["latency_p50_ms"].items()]
+    v = c["verify"]["int8_package_full_p999 full_int8"]
+    out += ["", f"Bit-exact on this CPU as well: {v['bit_exact']}/{v['num_samples']} logits, all layers "
+            "(98.72% package). Without VNNI the C++ engine is about 2x slower than PyTorch here, which matches "
+            "the \"without VNNI\" row above. Source: `artifacts/reports/rq2_raw/benchmark_colab_cpu.json`.", ""]
+    return out
+
+
+def colab_section_ko() -> list[str]:
+    c = _colab()
+    if not c:
+        return []
+    out = [f"### 두 번째 CPU: {c['machine']['cpu']}, AVX-512 VNNI 없음 (순수 C++ 경로)", "",
+           "| 엔진 | p50 (ms) |", "|---|---|"]
+    out += [f"| {ko_name(k)} | {v:.2f} |" for k, v in c["latency_p50_ms"].items()]
+    v = c["verify"]["int8_package_full_p999 full_int8"]
+    out += ["", f"이 CPU에서도 bit-exact: logits {v['bit_exact']}/{v['num_samples']}, 레이어 전부 일치 (98.72% 패키지).",
+            "VNNI가 없으면 C++가 PyTorch보다 약 2배 느림 → 위 \"VNNI 없이\" 행과 같은 결론.",
+            "원본: `artifacts/reports/rq2_raw/benchmark_colab_cpu.json`.", ""]
+    return out
+
+
 def load_accuracy() -> list[dict]:
     """Results of scripts/eval_cpp_accuracy.py (runs/rq2/accuracy/*/accuracy.json)."""
-    return [json.loads(p.read_text()) for p in sorted((ROOT / "runs/rq2/accuracy").glob("*/accuracy.json"))]
+    found = sorted((ROOT / "runs/rq2/accuracy").glob("*/accuracy.json")) or sorted(RAW.glob("accuracy_*.json"))
+    return [json.loads(p.read_text()) for p in found]
 
 
 def write_report(res: dict, path: Path) -> None:
     lat = list(res["latency"])
     gpu_file = OUT / "benchmark_gpu.json"  # from scripts/benchmark_gpu.py on a GPU machine
+    if not gpu_file.is_file():
+        gpu_file = RAW / "benchmark_gpu_colab_t4.json"
     if gpu_file.is_file():
         lat.append(json.loads(gpu_file.read_text()))
         res = {**res, "gpu": f"measured on another machine ({lat[-1]['device']}), see runs/rq2/benchmark_gpu.json"}
@@ -318,6 +358,7 @@ def write_report(res: dict, path: Path) -> None:
         "has no VNNI path.",
         f"GPU: {res['gpu']}.",
         "",
+        *colab_section_en(),
         "## Peak memory (whole process)",
         "",
         "| Process | Peak RSS |",
@@ -367,6 +408,8 @@ def write_report_ko(res: dict, path: Path) -> None:
     """Korean version of write_report (same numbers)."""
     lat = list(res["latency"])
     gpu_file = OUT / "benchmark_gpu.json"
+    if not gpu_file.is_file():
+        gpu_file = RAW / "benchmark_gpu_colab_t4.json"
     gpu = "이 PC에 없음 (GPU 행 생략)"
     if gpu_file.is_file():
         lat.append(json.loads(gpu_file.read_text()))
@@ -423,6 +466,7 @@ def write_report_ko(res: dict, path: Path) -> None:
         "weight_only(FP32 활성)에는 VNNI 경로가 없음.",
         f"GPU: {gpu}.",
         "",
+        *colab_section_ko(),
         "## 최대 메모리 (프로세스 전체)",
         "",
         "| 프로세스 | 최대 RSS |",

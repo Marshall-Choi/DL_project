@@ -1,0 +1,17 @@
+{
+  "name": "PyTorch FP32 GPU (Tesla T4, other machine)",
+  "engine": "pytorch-cuda",
+  "device": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "host": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "batch_size": 1,
+  "warmup": 200,
+  "repeats": 2000,
+  "latency_ms_mean": 0.5122529494998957,
+  "latency_ms_std": 0.09226614493558911,
+  "latency_ms_p50": 0.48227150000457186,
+  "latency_ms_p95": 0.6749107000217691,
+  "latency_ms_p99": 0.9003519999976106,
+  "latency_ms_max": 1.4900780000175473,
+  "gpu_memory_allocated_peak_mib": 5.8037109375
+}

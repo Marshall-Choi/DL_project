@@ -1,0 +1,150 @@
+{
+  "machine": {
+    "cpu": "AMD Ryzen 7 7840U w/ Radeon 780M Graphics",
+    "logical_cpus": 16,
+    "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+  },
+  "settings": {
+    "batch_size": 1,
+    "repeats": 2000,
+    "warmup": 200,
+    "pinned_cpu": null
+  },
+  "latency": [
+    {
+      "name": "C++ INT8 full, per-channel p99.9 act (98.72% setting)",
+      "package": "artifacts/int8_package_full_p999",
+      "engine": "cpp",
+      "mode": "full_int8",
+      "act_granularity": "per_channel",
+      "threads": 1,
+      "batch_size": 1,
+      "warmup": 200,
+      "repeats": 2000,
+      "latency_ms_mean": 0.650901,
+      "latency_ms_std": 0.10145,
+      "latency_ms_p50": 0.630061,
+      "latency_ms_p95": 0.731512,
+      "latency_ms_p99": 1.026084,
+      "latency_ms_max": 1.966907,
+      "package_load_ms": 7.263736,
+      "parameter_bytes": 306616,
+      "workspace_bytes": 5641152
+    },
+    {
+      "name": "C++ INT8 full, per-channel p99.9, without VNNI (plain C++)",
+      "package": "artifacts/int8_package_full_p999",
+      "engine": "cpp",
+      "mode": "full_int8",
+      "act_granularity": "per_channel",
+      "threads": 1,
+      "batch_size": 1,
+      "warmup": 200,
+      "repeats": 2000,
+      "latency_ms_mean": 1.900227,
+      "latency_ms_std": 0.23944,
+      "latency_ms_p50": 1.851764,
+      "latency_ms_p95": 2.198623,
+      "latency_ms_p99": 3.199381,
+      "latency_ms_max": 3.823684,
+      "package_load_ms": 5.212875,
+      "parameter_bytes": 306616,
+      "workspace_bytes": 4429760
+    },
+    {
+      "name": "C++ INT8 full, per-tensor act (legacy scales)",
+      "package": "artifacts/int8_package",
+      "engine": "cpp",
+      "mode": "full_int8",
+      "act_granularity": "per_tensor",
+      "threads": 1,
+      "batch_size": 1,
+      "warmup": 200,
+      "repeats": 2000,
+      "latency_ms_mean": 0.623847,
+      "latency_ms_std": 0.113354,
+      "latency_ms_p50": 0.606821,
+      "latency_ms_p95": 0.700854,
+      "latency_ms_p99": 1.009484,
+      "latency_ms_max": 2.096373,
+      "package_load_ms": 7.60441,
+      "parameter_bytes": 305668,
+      "workspace_bytes": 5641152
+    },
+    {
+      "name": "C++ INT8 weights, FP32 act (weight_only)",
+      "package": "artifacts/int8_package",
+      "engine": "cpp",
+      "mode": "weight_only",
+      "act_granularity": "per_tensor",
+      "threads": 1,
+      "batch_size": 1,
+      "warmup": 200,
+      "repeats": 2000,
+      "latency_ms_mean": 2.105681,
+      "latency_ms_std": 0.322372,
+      "latency_ms_p50": 2.021576,
+      "latency_ms_p95": 2.459913,
+      "latency_ms_p99": 3.712352,
+      "latency_ms_max": 6.123067,
+      "package_load_ms": 7.67255,
+      "parameter_bytes": 305668,
+      "workspace_bytes": 5641152
+    },
+    {
+      "name": "PyTorch FP32 CPU, 1 thread",
+      "engine": "pytorch",
+      "latency_ms_mean": 1.5976112154951352,
+      "latency_ms_std": 0.2420540947222334,
+      "latency_ms_p50": 1.5265484998963075,
+      "latency_ms_p95": 1.9184829503501533,
+      "latency_ms_p99": 2.996107900175957,
+      "latency_ms_max": 3.422507999857771,
+      "threads": 1,
+      "torch": "2.15.0+cpu"
+    },
+    {
+      "name": "PyTorch FP32 CPU, 16 threads",
+      "engine": "pytorch",
+      "latency_ms_mean": 1.648085299498689,
+      "latency_ms_std": 2.5883320047957117,
+      "latency_ms_p50": 1.1248570001498592,
+      "latency_ms_p95": 3.9444738499241794,
+      "latency_ms_p99": 9.441355850012767,
+      "latency_ms_max": 77.86994000025516,
+      "threads": 16,
+      "torch": "2.15.0+cpu"
+    }
+  ],
+  "memory": [
+    {
+      "name": "C++ INT8 full, per-channel p99.9 act (98.72% setting)",
+      "peak_rss_kib": 13980
+    },
+    {
+      "name": "C++ INT8 weights, FP32 act (weight_only)",
+      "peak_rss_kib": 13980
+    },
+    {
+      "name": "PyTorch FP32 CPU (python + torch + model)",
+      "peak_rss_kib": 262320
+    },
+    {
+      "name": "  of which: python + import torch only",
+      "peak_rss_kib": 242704
+    }
+  ],
+  "size": {
+    "num_params": 303898,
+    "fp32_param_bytes": 1215592,
+    "int8_weight_bytes": 303648,
+    "fp32_scale_and_bias_bytes": 2000,
+    "act_scale_bytes": 968,
+    "int8_total_param_bytes": 306616,
+    "fp32_checkpoint_file_bytes": 1219541,
+    "int8_package_files_bytes": 309763,
+    "engine_binary_bytes": 312256,
+    "compression_ratio_params": 3.96
+  },
+  "gpu": "not available on this machine (GPU row skipped)"
+}

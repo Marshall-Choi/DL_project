@@ -49,6 +49,20 @@ INT8 conv는 CPU가 지원하면 AVX-512 VNNI 명령어(`vpdpbusd`, `vpdpwssd`)�
 weight_only(FP32 활성)에는 VNNI 경로가 없음.
 GPU: 다른 기계에서 측정 (Tesla T4), `runs/rq2/benchmark_gpu.json`.
 
+### 두 번째 CPU: Intel(R) Xeon(R) CPU @ 2.00GHz (Google Colab), AVX-512 VNNI 없음 (순수 C++ 경로)
+
+| 엔진 | p50 (ms) |
+|---|---|
+| C++ INT8 full, 채널별 p99.9 활성 스케일 (98.72% 설정) | 6.69 |
+| C++ INT8 full, per-tensor 활성 스케일 (옛 스케일) | 5.58 |
+| C++ INT8 가중치 + FP32 활성 (weight_only) | 5.09 |
+| PyTorch FP32 CPU, 스레드 1개 | 3.07 |
+| PyTorch FP32 CPU, 스레드 2개 | 3.02 |
+
+이 CPU에서도 bit-exact: logits 32/32, 레이어 전부 일치 (98.72% 패키지).
+VNNI가 없으면 C++가 PyTorch보다 약 2배 느림 → 위 "VNNI 없이" 행과 같은 결론.
+원본: `artifacts/reports/rq2_raw/benchmark_colab_cpu.json`.
+
 ## 최대 메모리 (프로세스 전체)
 
 | 프로세스 | 최대 RSS |

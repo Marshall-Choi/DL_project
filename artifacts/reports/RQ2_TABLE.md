@@ -45,6 +45,18 @@ The bit-exact claim is for full INT8, where the arithmetic contract is fixed (do
 2000 timed runs after 200 warm-up runs. C++ is single-threaded, no BLAS, built with `-O3 -march=native`. The INT8 convolutions use AVX-512 VNNI intrinsics (`vpdpbusd`, `vpdpwssd`) when the CPU has them; the "without VNNI" row is the same engine built with `-DACONV_NO_VNNI` (plain C++17, compiler auto-vectorization). weight_only (FP32 activations) has no VNNI path.
 GPU: measured on another machine (Tesla T4), see runs/rq2/benchmark_gpu.json.
 
+### Second CPU: Intel(R) Xeon(R) CPU @ 2.00GHz (Google Colab), no AVX-512 VNNI (plain C++ path)
+
+| Engine | p50 (ms) |
+|---|---|
+| C++ INT8 full, per-channel p99.9 act (98.72% setting) | 6.69 |
+| C++ INT8 full, per-tensor act (legacy scales) | 5.58 |
+| C++ INT8 weights, FP32 act (weight_only) | 5.09 |
+| PyTorch FP32 CPU, 1 thread | 3.07 |
+| PyTorch FP32 CPU, 2 threads | 3.02 |
+
+Bit-exact on this CPU as well: 32/32 logits, all layers (98.72% package). Without VNNI the C++ engine is about 2x slower than PyTorch here, which matches the "without VNNI" row above. Source: `artifacts/reports/rq2_raw/benchmark_colab_cpu.json`.
+
 ## Peak memory (whole process)
 
 | Process | Peak RSS |

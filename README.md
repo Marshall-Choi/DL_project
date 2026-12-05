@@ -43,7 +43,7 @@ RQ3 (현석) split FP32 표   ─┘   「SOC 점수가 정직한가」
 
 ### RQ2 — C++ 엔진 (98.72% 설정, batch 1, CPU)
 
-표: [`RQ2_TABLE.md`](artifacts/reports/RQ2_TABLE.md) (영어) · [`RQ2_TABLE_ko.md`](artifacts/reports/RQ2_TABLE_ko.md) (한국어) · 설명: [`docs/HANDOFF_CPP.md`](docs/HANDOFF_CPP.md)
+**전체 요약: [`docs/RQ2_SUMMARY.md`](docs/RQ2_SUMMARY.md)** · 표: [`RQ2_TABLE.md`](artifacts/reports/RQ2_TABLE.md) (영어) · [`RQ2_TABLE_ko.md`](artifacts/reports/RQ2_TABLE_ko.md) (한국어) · 사용법: [`docs/HANDOFF_CPP.md`](docs/HANDOFF_CPP.md)
 
 | 항목 | C++ INT8 (CPU 1코어) | PyTorch FP32 (CPU 1 thread) |
 |------|----------|-------------------------|

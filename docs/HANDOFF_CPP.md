@@ -1,6 +1,7 @@
 # C++ INT8 엔진 (RQ2, 성우)
 
-팀 전체 설명은 `docs/TEAM_GUIDE.md`. 결과 표는 `artifacts/reports/RQ2_TABLE.md`.
+팀 전체 설명은 `docs/TEAM_GUIDE.md`. **무엇을 했고 결과가 어떤지: `docs/RQ2_SUMMARY.md`.**
+결과 표: `artifacts/reports/RQ2_TABLE_ko.md` (한국어) / `RQ2_TABLE.md` (영어), 측정 원본: `artifacts/reports/rq2_raw/`.
 
 ## 상태 (2026-12-05)
 

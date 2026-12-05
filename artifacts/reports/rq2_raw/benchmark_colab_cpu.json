@@ -1,0 +1,16 @@
+{
+  "machine": {"cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz (Google Colab)", "avx512_vnni": false},
+  "note": "scripts/run_rq2_colab.sh on Colab; p50 values copied from the run log (C++ used the plain C++ path, no VNNI).",
+  "verify": {
+    "int8_package_full_p999 full_int8": {"num_samples": 32, "bit_exact": 32, "layers_all_bit_exact": true,
+                                          "same_argmax_vs_torch": 1.0},
+    "int8_package full_int8": {"num_samples": 32, "bit_exact": 32, "layers_all_bit_exact": true}
+  },
+  "latency_p50_ms": {
+    "C++ INT8 full, per-channel p99.9 act (98.72% setting)": 6.688,
+    "C++ INT8 full, per-tensor act (legacy scales)": 5.578,
+    "C++ INT8 weights, FP32 act (weight_only)": 5.086,
+    "PyTorch FP32 CPU, 1 thread": 3.072,
+    "PyTorch FP32 CPU, 2 threads": 3.022
+  }
+}
