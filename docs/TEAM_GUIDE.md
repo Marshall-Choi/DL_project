@@ -19,7 +19,7 @@
 | RQ | 질문 | 담당 | 상태 |
 |----|------|------|------|
 | **RQ1** | INT8로 정확도가 얼마나 떨어지나, QAT가 PTQ보다 나은가 | 무열 | **완료** (~98.7%) |
-| **RQ2** | C++ INT8 엔진이 빠르고, NumPy와 같은 답을 내는가 | 성우 | **완료** (bit-exact·벤치, `artifacts/reports/RQ2_TABLE.md`). C++ test 정확도 실측만 선택 |
+| **RQ2** | C++ INT8 엔진이 빠르고, NumPy와 같은 답을 내는가 | 성우 | **완료** (C++ test 98.72%, test 2425장 bit-exact, 벤치 — `artifacts/reports/RQ2_TABLE_ko.md`) |
 | **RQ3** | train/test 나누기를 잘못하면 점수가 부풀지 않는가 | 현석 | **완료** (PR #1, `artifacts/reports/RQ3_TABLE.md`) |
 
 **RQ3는 양자화랑 따로 노는 게 아니다.**  

@@ -9,7 +9,11 @@ accuracy next to the PyTorch fake-quant simulator. Expected: ~98.72% for
 artifacts/int8_package_full_p999 (the same number as RQ1, since C++ is bit-exact with
 the NumPy reference and agrees in argmax with the simulator).
 
-    python scripts/eval_cpp_accuracy.py --data-dir processed/aconvnet_patches_chen
+    python scripts/eval_cpp_accuracy.py --data-dir processed/aconvnet_128
+
+processed/aconvnet_128 is the team's shared archive (aconvnet_128.tgz on the team Drive); its
+test split is the one copied into aconvnet_patches_chen, so either directory works.
+Also reports the proposal's correctness metric: test samples with bit-identical logits.
 """
 
 from __future__ import annotations
@@ -29,6 +33,9 @@ for p in (ROOT, ROOT / "scripts"):
         sys.path.insert(0, str(p))
 
 from mstar.dataset import AConvNetDataset, AConvNetPatchDataset  # noqa: E402
+from int_ref_per_channel import PerChannelPackage, forward_full_int8_per_channel, has_per_channel_acts  # noqa: E402
+from quantize.export import load_package  # noqa: E402
+from quantize.int_ref import AConvNetIntReference  # noqa: E402
 from verify_cpp_engine import EXE, build, torch_fake_quant_logits  # noqa: E402
 
 
@@ -51,6 +58,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=12321)
     parser.add_argument("--out", type=Path, default=ROOT / "runs/rq2/accuracy")
     parser.add_argument("--no-torch", action="store_true", help="skip the PyTorch simulator comparison")
+    parser.add_argument("--no-ref", action="store_true", help="skip the bit-exact check against the NumPy reference")
     args = parser.parse_args()
 
     if not EXE.is_file():
@@ -68,13 +76,28 @@ def main() -> None:
     np.save(inp, x)
     subprocess.check_call([str(EXE), "--package", str(args.int8_dir), "--input", str(inp), "--output", str(outp),
                            "--mode", args.mode], cwd=ROOT)
-    pred = np.load(outp).argmax(1)
+    cpp_logits = np.load(outp)
+    pred = cpp_logits.argmax(1)
     report = {
-        "package": str(args.int8_dir),
+        "package": str(args.int8_dir.relative_to(ROOT)) if args.int8_dir.is_relative_to(ROOT) else str(args.int8_dir),
+        "data_dir": str(args.data_dir),
         "mode": args.mode,
         "num_test": int(len(y)),
         "cpp_test_acc": float(np.mean(pred == y)),
+        "cpp_correct": int(np.sum(pred == y)),
     }
+    if not args.no_ref and args.mode == "full_int8":
+        # Proposal metric: fraction of test samples with bit-identical logits (C++ vs NumPy reference).
+        if has_per_channel_acts(args.int8_dir):
+            pkg = PerChannelPackage(args.int8_dir)
+            ref = np.concatenate([forward_full_int8_per_channel(pkg, x[i : i + 64]) for i in range(0, len(x), 64)])
+        else:
+            r = AConvNetIntReference(load_package(args.int8_dir))
+            ref = np.concatenate([r.forward_full_int8(x[i : i + 64]) for i in range(0, len(x), 64)])
+        ref = ref.astype(np.float32)
+        report["ref_vs_cpp_bit_exact_test_samples"] = int(np.sum(np.all(ref == cpp_logits, axis=1)))
+        report["ref_vs_cpp_bit_exact_fraction"] = float(np.mean(np.all(ref == cpp_logits, axis=1)))
+        report["ref_test_acc"] = float(np.mean(ref.argmax(1) == y))
     if not args.no_torch and args.mode == "full_int8" and (args.int8_dir / "act_scales").is_dir():
         t_pred = torch_fake_quant_logits(args.int8_dir, x).argmax(1)
         report["torch_fake_quant_test_acc"] = float(np.mean(t_pred == y))

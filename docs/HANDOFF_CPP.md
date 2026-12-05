@@ -13,7 +13,7 @@
 | weight_only (FP32 활성) | argmax 100%, 차이 ≤ 1e-4 (float 덧셈 순서 차이, 정상) |
 | PyTorch fake-quant(98.72% 낸 코드)와 비교 | argmax 100% 일치 |
 | 지연·메모리·크기 벤치 | ✅ `scripts/benchmark_rq2.py` — p50 0.63 ms (PyTorch 1 thread 1.53 ms) |
-| test 전체 정확도 (C++) | ⏳ 데이터 필요: `scripts/eval_cpp_accuracy.py` (test만 담은 약 300MB 압축으로 충분, `docs/SHARING.md` 3-C) |
+| test 전체 정확도 (C++) | ✅ **98.72%** (2394/2425), test 2425장 전부 NumPy 정답과 bit-exact — `scripts/eval_cpp_accuracy.py --data-dir processed/aconvnet_128` (팀 드라이브의 `aconvnet_128.tgz`) |
 
 ## 패키지 두 개
 
@@ -42,8 +42,8 @@ python scripts/verify_cpp_engine.py --mode weight_only
 # 벤치 + RQ2 표 생성 -> artifacts/reports/RQ2_TABLE.md
 python scripts/benchmark_rq2.py
 
-# (데이터 있을 때) test 정확도
-python scripts/eval_cpp_accuracy.py --data-dir processed/aconvnet_patches_chen
+# test 정확도 + test set bit-exact (팀 드라이브 aconvnet_128.tgz를 processed/에 풀기)
+python scripts/eval_cpp_accuracy.py --data-dir processed/aconvnet_128
 ```
 
 CLI: `engine/build/aconvnet_int8 --package DIR --input X.npy [--output Y.npy] [--mode weight_only|full_int8] [--dump-dir DIR] [--bench N --warmup W]`.

@@ -7,8 +7,8 @@ UNIST CSE36501 · Chen A-ConvNet + **INT8 양자화** + **C++ 추론 (NumPy bit-
 | 팀원 | 담당 | 지금 할 일 |
 |------|------|------------|
 | 무열 최 | RQ1 양자화 | **완료** (`artifacts/`) |
-| 이성우 | RQ2 C++ 엔진 | **bit-exact·벤치 완료** (`artifacts/reports/RQ2_TABLE.md`). test 정확도만 데이터 대기 |
-| 임현석 | RQ3 평가 정직성 | split별 **FP32 from scratch** 재학습 — **데이터 필요** |
+| 이성우 | RQ2 C++ 엔진 | **완료** — C++ test 98.72%, test 2425장 bit-exact (`artifacts/reports/RQ2_TABLE_ko.md`) |
+| 임현석 | RQ3 평가 정직성 | **완료** (PR #1) — split별 FP32 from scratch 재학습 (`artifacts/reports/RQ3_TABLE.md`) |
 
 **팀원 상세 안내 (필독):** [`docs/TEAM_GUIDE.md`](docs/TEAM_GUIDE.md)  
 ViT는 하지 않음.
@@ -47,7 +47,8 @@ RQ3 (현석) split FP32 표   ─┘   「SOC 점수가 정직한가」
 
 | 항목 | C++ INT8 (CPU 1코어) | PyTorch FP32 (CPU 1 thread) |
 |------|----------|-------------------------|
-| NumPy 정답과 일치 | **bit-exact** (256 + 128개, 레이어별 전부) | — |
+| **test 정확도 (2425장)** | **98.72%** (RQ1과 동일) | 98.64% (FP32) |
+| NumPy 정답과 일치 | **test 2425/2425 bit-exact** (+ 랜덤 입력 384개, 레이어별 전부) | — |
 | 지연 p50 / 최악 | **0.63 / 1.97 ms** | 1.53 / 3.42 ms |
 | 최대 메모리 (프로세스) | **13.7 MB** | 256 MB |
 | 모델 크기 | **299 KB** | 1.2 MB |
@@ -58,7 +59,7 @@ C++ 단일 스레드, BLAS 없음. INT8 conv는 AVX-512 VNNI 명령어(`vpdpbusd
 - **최악 지연:** C++ 1.97 ms, PyTorch 1 thread 3.42 ms, 16 threads 77.9 ms.
 - **GPU (Colab Tesla T4, PyTorch FP32):** p50 0.48 ms. C++ CPU 1코어(0.63 ms)가 GPU에 근접함 (기계가 달라 참고용).
 - **다른 CPU (Colab Intel Xeon, VNNI 없음):** 여기서도 bit-exact. 순수 C++ 경로는 6.6 ms로 PyTorch(3.1 ms)보다 느림 → 위 결론과 같음.
-- **메모리 약 19배, 모델 크기 약 4배 작음.** 정확도는 bit-exact라서 RQ1의 98.72%와 같음 (C++ 실측은 test 데이터 필요).
+- **메모리 약 19배, 모델 크기 약 4배 작음.** 정확도는 C++ 실측 98.72% (RQ1과 동일, test 2425장 전부 NumPy 정답과 비트 일치).
 
 **무열 확인 필요 (2가지):**
 1. `quantize/int_ref.py`는 활성 스케일을 레이어당 1개만 받는다. 98.72% 설정(채널별)의 정답지는 `scripts/int_ref_per_channel.py`에 따로 만들었다. `quantize/`로 합칠지 정해주세요.

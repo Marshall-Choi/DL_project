@@ -3,7 +3,16 @@
 영어판: `RQ2_TABLE.md`. `scripts/benchmark_rq2.py`와 `scripts/verify_cpp_engine.py`로 생성.
 측정 PC: AMD Ryzen 7 7840U w/ Radeon 780M Graphics, 논리 CPU 16개, Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39.
 
-## 정확성 (C++ vs NumPy 정수 정답지)
+## 공식 SOC test set (2425장)
+
+| 패키지 | 모드 | C++ test 정확도 | NumPy 정답지와 logits 비트 일치 | PyTorch 시뮬레이터와 argmax 일치 |
+|---|---|---|---|---|
+| `artifacts/int8_package_full_p999` | full_int8 | **98.72%** (2394/2425) | 2425/2425 | 100% |
+
+RQ1의 이 설정(PTQ full INT8, 채널별 p99.9) 결과 98.72%를 C++ 엔진이 그대로 재현함.
+test 칩: `processed/aconvnet_128` (가운데 88x88 크롭), RQ1과 같은 test set.
+
+## 정확성 (C++ vs NumPy 정수 정답지, 랜덤 입력)
 
 | 패키지 | 모드 | 활성 스케일 | 입력 | 샘플 수 | logits 비트 일치 | 레이어별 int8 텐서 | argmax 일치 | 최대 차이 |
 |---|---|---|---|---|---|---|---|---|
