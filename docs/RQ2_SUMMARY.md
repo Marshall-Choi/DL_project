@@ -122,6 +122,8 @@ test 칩은 팀 드라이브의 `aconvnet_128.tgz` (Git 밖). `python scripts/ev
 - VNNI 커널은 AVX-512 VNNI가 있는 x86 CPU(최근 Intel·AMD Zen4)에서만 빠름. ARM 보드에서는 순수 C++ 경로로 돌고, 거기서는 해당 CPU의 int8 명령어(예: ARM `sdot`)로 따로 구현해야 함.
 - `-march=native`로 빌드하면 빌드한 CPU 계열에서만 실행됨. 다른 PC에서는 `OPTFLAGS="-O2" bash engine/build.sh`로 빌드 (결과 동일).
 - 멀티스레드는 쓰지 않음.
+- **정답지의 독립성:** 채널별 정답지(`scripts/int_ref_per_channel.py`)는 C++ 엔진과 같은 작업에서 만듦. 둘이 같은 실수를 할 가능성을 줄이려고, 별도로 만든 PyTorch 시뮬레이터(`PTQAConvNet`)와도 비교함 → test 2425장 argmax 100% 일치, 정확도 98.72%로 RQ1 결과와 동일.
+- **속도 비교의 조건:** PyTorch 시간에는 Python 호출 오버헤드가 포함되고, PyTorch 쪽은 FP32임 (제안서 기준). PyTorch INT8(fbgemm)이나 LibTorch(C++)와는 비교하지 않음.
 
 ### 추가로 가능한 것 (선택)
 
