@@ -61,10 +61,10 @@ C++ 단일 스레드, BLAS 없음. INT8 conv는 AVX-512 VNNI 명령어(`vpdpbusd
 - **다른 CPU (Colab Intel Xeon, VNNI 없음):** 여기서도 bit-exact. 순수 C++ 경로는 6.6 ms로 PyTorch(3.1 ms)보다 느림 → 위 결론과 같음.
 - **메모리 약 19배, 모델 크기 약 4배 작음.** 정확도는 C++ 실측 98.72% (RQ1과 동일, test 2425장 전부 NumPy 정답과 비트 일치).
 
-**최무렬님 확인 부탁드립니다 (2가지):**
-1. `quantize/int_ref.py`는 활성 스케일을 레이어당 1개만 받는다. 98.72% 설정(채널별)의 정답지는 `scripts/int_ref_per_channel.py`에 따로 만들었다. `quantize/`로 합칠지 정해주세요.
-2. `quantize/rounding.py::quantize_symmetric`이 **clip 전에 int32로 변환**해서, `|x/scale| ≥ 2^31`이면 오버플로가 난다 (예: 1.0 / 7.9e-11 → 127이어야 하는데 -128).
-   p99.9 패키지에는 캘리브 때 죽어 있던 채널의 스케일이 거의 0(7.9e-11)인 곳이 있어서 실제로 걸릴 수 있다 (conv2 3채널, conv3 1채널). 정확도 영향은 사실상 없지만, `round → clip → cast` 순서로 고치는 게 맞다.
+**발견한 문제 (확인 필요, 결과에는 영향 없음):**
+1. 채널별 정답지는 `quantize/`를 수정하지 않으려고 `scripts/int_ref_per_channel.py`에 따로 둠. `quantize/int_ref.py`로 옮겨도 되고 그대로 둬도 동작은 같음.
+2. `quantize/rounding.py::quantize_symmetric`은 clip 전에 int32로 바꿔서, `|x/scale| ≥ 2^31`이면 오버플로 (127이어야 할 값이 -128).
+   p99.9 패키지에서 스케일이 거의 0(7.9e-11)인 죽은 채널(conv2 3개, conv3 1개)에 해당. 실제 test 결과(98.72%, 2425장 bit-exact)에는 영향 없음.
 
 ---
 

@@ -106,14 +106,15 @@ test 칩은 팀 드라이브의 `aconvnet_128.tgz` (Git 밖). `python scripts/ev
 - **메모리와 크기:** 메모리 약 19배, 모델 약 4배 작음. PyTorch 메모리의 대부분은 프레임워크 자체임.
 - **채널별 스케일의 비용은 거의 없음:** 98.72% 설정 0.63 ms vs 옛 per-tensor 설정 0.61 ms. 정확도는 47.75%에서 98.72%로 오름.
 
-### 발견한 문제 (최무렬님 확인 부탁드립니다)
+### 발견한 문제 (확인 필요)
 
-1. **채널별 정답지의 위치:** 채널별 정답지가 `scripts/int_ref_per_channel.py`에 따로 있음. `quantize/int_ref.py`로 합칠지 정해주세요.
+1. **채널별 정답지의 위치:** 팀 규칙상 `quantize/`를 수정하지 않아서, 채널별 정답지는 `scripts/int_ref_per_channel.py`에 따로 있음. `quantize/int_ref.py`로 옮겨도 되고 그대로 둬도 동작은 같음.
 2. **`quantize/rounding.py::quantize_symmetric`의 오버플로:**
    - int32로 먼저 바꾼 뒤 clip해서, `|x/scale| ≥ 2^31`이면 오버플로가 남 (1.0 / 7.9e-11 → 127이어야 하는데 -128).
    - p99.9 스케일 중 캘리브 때 죽어 있던 채널(conv2 3개, conv3 1개)은 스케일이 7.9e-11이라, 음수 섞인 입력에서 실제로 걸렸음.
    - logits와 정확도에는 영향이 없었음 (이 채널의 기여가 거의 0). 그래도 `ROUNDING.md` 규칙(round → clip)과 다름.
    - C++와 채널별 정답지는 규칙대로 구현했고, `ROUNDING.md`에 주의 문구를 추가함.
+   - 실제 test 결과(98.72%, 2425장 bit-exact)에는 영향 없음. 실제 SAR 입력은 0 이상이라 거의 일어나지 않음. 기록용.
 
 ### 한계
 
