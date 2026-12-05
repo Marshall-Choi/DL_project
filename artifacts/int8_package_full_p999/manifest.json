@@ -1,0 +1,15 @@
+{
+  "weight_granularity": "per_channel",
+  "act_granularity": "per_channel",
+  "act_scales_dir": "act_scales",
+  "act_method": "p999",
+  "quantize_activations": true,
+  "deploy_path": "full_int8",
+  "checkpoint_source": "artifacts/checkpoints/fp32_chen_seed12321.pt",
+  "act_scales_source": "artifacts/act_scales/full_int8_p999_ch.pt",
+  "reported_test_acc": 0.9872164948453608,
+  "num_classes": 10,
+  "in_channels": 2,
+  "rounding": "numpy.round (half to even), clip [-128,127]",
+  "conv_rule": "y[oc] = sum_c float(acc_c) * float32(s_in[c]*s_w[oc]) (c ascending, float32) + bias[oc]"
+}
