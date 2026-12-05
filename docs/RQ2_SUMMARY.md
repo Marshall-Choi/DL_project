@@ -106,7 +106,7 @@ test 칩은 팀 드라이브의 `aconvnet_128.tgz` (Git 밖). `python scripts/ev
 - **메모리와 크기:** 메모리 약 19배, 모델 약 4배 작음. PyTorch 메모리의 대부분은 프레임워크 자체임.
 - **채널별 스케일의 비용은 거의 없음:** 98.72% 설정 0.63 ms vs 옛 per-tensor 설정 0.61 ms. 정확도는 47.75%에서 98.72%로 오름.
 
-### 발견한 문제 (무열 형 확인 필요)
+### 발견한 문제 (최무렬님 확인 부탁드립니다)
 
 1. **채널별 정답지의 위치:** 채널별 정답지가 `scripts/int_ref_per_channel.py`에 따로 있음. `quantize/int_ref.py`로 합칠지 정해주세요.
 2. **`quantize/rounding.py::quantize_symmetric`의 오버플로:**

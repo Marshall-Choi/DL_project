@@ -55,7 +55,7 @@ def random_input(path: Path, n: int = 64, seed: int = 0) -> Path:
 
 
 def torch_fake_quant_logits(pkg_dir: Path, x: np.ndarray) -> np.ndarray:
-    """Muryeol's PyTorch simulator (PTQAConvNet) for the same checkpoint + act scales."""
+    """Muryeol Choi's PyTorch simulator (PTQAConvNet) for the same checkpoint + act scales."""
     import torch
 
     from models.aconvnet import AConvNet

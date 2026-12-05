@@ -3,7 +3,7 @@
 quantize/int_ref.py::forward_full_int8 takes one activation scale per layer. The
 98.72% setting uses one scale per channel (docs/ROUNDING.md step 5), so this module
 spells that arithmetic out for the bit-exact check against engine/.
-It lives in scripts/ so quantize/ stays untouched; if Muryeol adds the same thing to
+It lives in scripts/ so quantize/ stays untouched; if Muryeol Choi adds the same thing to
 quantize/int_ref.py, the C++ engine should be checked against that one instead.
 
 Arithmetic contract (the C++ engine does exactly this, in this order):
