@@ -19,8 +19,8 @@
 | RQ | 질문 | 담당 | 상태 |
 |----|------|------|------|
 | **RQ1** | INT8로 정확도가 얼마나 떨어지나, QAT가 PTQ보다 나은가 | 무열 | **완료** (~98.7%) |
-| **RQ2** | C++ INT8 엔진이 빠르고, NumPy와 같은 답을 내는가 | 성우 | **진행 중** |
-| **RQ3** | train/test 나누기를 잘못하면 점수가 부풀지 않는가 | 현석 | **진행 중** |
+| **RQ2** | C++ INT8 엔진이 빠르고, NumPy와 같은 답을 내는가 | 성우 | **완료** (C++ test 98.72%, test 2425장 bit-exact, 벤치 — `artifacts/reports/RQ2_TABLE_ko.md`) |
+| **RQ3** | train/test 나누기를 잘못하면 점수가 부풀지 않는가 | 현석 | **완료** (PR #1, `artifacts/reports/RQ3_TABLE.md`) |
 
 **RQ3는 양자화랑 따로 노는 게 아니다.**  
 우리가 말하는 「FP32 98.64%, INT8 98.72%」는 **공식 MSTAR SOC(17° 학습 / 15° 시험)**에서 나온 숫자다. Random split처럼 **쉬운 나누기**면 90%대가 넘어가 **속일 수 있다**. 현석 일은 **「우리 메인 점수가 까다로운 설정에서 나왔다」**고 보고서에서 말할 근거를 만드는 것이다.
@@ -86,6 +86,10 @@ AI로 코드 짜도 되지만 **완료 조건은 `scripts/verify_cpp_engine.py` 
 | `engine/`, `quantize/int_ref.py` | C++ 초안·파이썬 정답 |
 
 **주의:** `int8_package/manifest.json`의 `act_scales`는 옛날 max-abs(47%대). **엔진은 `full_int8_p999_ch.pt`만 쓴다.**
+
+**업데이트 (성우):** p99.9 스케일은 **FP32 체크포인트**로 캘리브된 값이라, 98.72% 설정은
+`artifacts/int8_package_full_p999/` (FP32 백본 가중치 + 채널별 스케일 `act_scales/*.npy`)로 돌린다.
+채널별 정답지는 `scripts/int_ref_per_channel.py`. 자세한 건 `docs/HANDOFF_CPP.md`.
 
 ### 할 일 순서
 

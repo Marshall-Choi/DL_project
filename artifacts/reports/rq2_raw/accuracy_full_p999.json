@@ -1,0 +1,13 @@
+{
+  "package": "artifacts/int8_package_full_p999",
+  "data_dir": "processed/aconvnet_128",
+  "mode": "full_int8",
+  "num_test": 2425,
+  "cpp_test_acc": 0.9872164948453608,
+  "cpp_correct": 2394,
+  "ref_vs_cpp_bit_exact_test_samples": 2425,
+  "ref_vs_cpp_bit_exact_fraction": 1.0,
+  "ref_test_acc": 0.9872164948453608,
+  "torch_fake_quant_test_acc": 0.9872164948453608,
+  "cpp_vs_torch_same_argmax": 1.0
+}
