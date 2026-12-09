@@ -32,7 +32,7 @@ RQ3 (현석) split FP32 표   ─┘   「SOC 점수가 정직한가」
 
 ## 결과 요약 (공식 SOC, seed 12321)
 
-표: [`artifacts/reports/RQ1_TABLE.md`](artifacts/reports/RQ1_TABLE.md)
+표: [`artifacts/reports/RQ1_TABLE.md`](artifacts/reports/RQ1_TABLE.md) · [`RQ1_TABLE_ko.md`](artifacts/reports/RQ1_TABLE_ko.md) · 발표팩 [`docs/RQ1_SUMMARY.md`](docs/RQ1_SUMMARY.md)
 
 | 설정 | test acc |
 |------|----------|
