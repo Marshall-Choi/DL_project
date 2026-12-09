@@ -1,77 +1,81 @@
-# RQ1 Summary — Presentation pack (Muryeol / team share)
+# RQ1 요약 — 발표·PPT용 (무열 / 팀 공유)
 
-Numbers & tables: `artifacts/reports/RQ1_TABLE.md` (EN) · `RQ1_TABLE_ko.md` (KO).  
-Course focus: **clear baseline**, **clear methodology**, **what improved**, and **why something failed**.
+숫자·표: `artifacts/reports/RQ1_TABLE.md`(영어) · `RQ1_TABLE_ko.md`(한국어).
 
----
-
-## 0. Logic (after three internal reviews)
-
-### Review 1 — Is the claim valid?
-- **Invalid claim:** “We improved accuracy a lot over prior work.”  
-  Chen-style FP32 already reaches ~98.6% on SOC.
-- **Valid claim:** Against **our FP32 baseline (98.64%)**, we show INT8 can **match** that accuracy, while a **naive full-INT8 PTQ collapses to 47.75%**. The methodological fix is **per-channel p99.9 activation scales** → **98.72%**.
-
-### Review 2 — Does this score well (clarity / depth)?
-- Professors asked for **baseline vs improvement** and **named methods**.  
-  We name: Chen A-ConvNet FP32 baseline · PTQ · QAT (STE) · weight-only vs full INT8 · max vs p99.9 · per-tensor vs per-channel.
-- Showing the **47.75% failure** demonstrates understanding of *why* approaches fail (course goal).
-
-### Review 3 — Final narrative for slides
-1. Baseline = FP32 Chen on official SOC (**98.64%**).  
-2. Method = INT8 PTQ/QAT + scale ablations (not a new backbone).  
-3. Result = weight-only ≈ baseline; full INT8 only works with **p99.9 per-channel**.  
-4. Answer to “Does QAT help?” = **slightly for weight-only (+0.08 pp)**; for full INT8, **calibration ≫ QAT**.
+수업에서 중요한 것: **베이스라인이 무엇인지**, **무슨 방법론을 썼는지**, **베이스라인 대비 무엇을 개선했는지**, **왜 어떤 설정은 실패했는지**.
 
 ---
 
-## 1. Baseline vs what we did (one slide)
+## 0. 논리 (내부 검토 3회 후 확정)
 
-| | Baseline | Our RQ1 work |
-|--|----------|----------------|
-| Model | Chen A-ConvNet | **Same** |
-| Split | Official SOC 17°→15° | **Same** |
-| Representation | FP32 | INT8 weights (± activations) |
-| Extra knobs | — | PTQ / QAT, scale rules |
-| Metric | 98.64% test acc | Keep ≈98.6–98.72% under INT8 |
+### 1차 — 주장이 타당한가?
+- **틀린 주장:** “우리가 기존보다 정확도를 크게 올렸다.”  
+  Chen 스타일 FP32만으로도 SOC에서 이미 ~98.6%가 나온다.
+- **맞는 주장:** **FP32 베이스라인(98.64%)** 대비 INT8도 **같은 수준을 유지**할 수 있다.  
+  다만 **나이브 full INT8 PTQ는 47.75%로 붕괴**하고,  
+  **채널별 p99.9 활성 스케일**로 **98.72%까지 회복**한다.
 
-**Improvement (precise wording).**  
-We do **not** claim a new SOTA architecture. We improve **deployability**: full integer inference that **preserves** baseline accuracy, by replacing a failing scale rule with a working one.
+### 2차 — 채점(명확성·깊이)에 유리한가?
+- 교수 강조: **베이스라인 대비 개선** + **방법론을 이름으로 정의**.  
+  우리가 쓰는 이름: Chen A-ConvNet FP32 베이스라인 · PTQ · QAT(STE) · weight-only vs full INT8 · max vs p99.9 · per-tensor vs per-channel.
+- **47.75% 실패**를 보여주는 것이 “왜 성공/실패했는지”를 말하는 과제 취지에 맞다.
+
+### 3차 — 슬라이드용 최종 스토리
+1. 베이스라인 = 공식 SOC 위 Chen FP32 (**98.64%**).  
+2. 방법 = INT8 PTQ/QAT + 스케일 ablation (백본을 새로 만든 것 아님).  
+3. 결과 = weight-only ≈ 베이스라인; full INT8은 **p99.9 per-channel**일 때만 살아남.  
+4. “QAT가 PTQ보다 나은가?” → weight-only는 **+0.08 pp** 수준; full INT8은 **캘리브레이션 ≫ QAT**.
 
 ---
 
-## 2. Methodology (one slide)
+## 1. 베이스라인 vs 우리가 한 일 (슬라이드 1장)
+
+| | 베이스라인 | RQ1에서 한 일 |
+|--|------------|----------------|
+| 모델 | Chen A-ConvNet | **동일** |
+| 분할 | 공식 SOC 17°→15° | **동일** |
+| 표현 | FP32 | INT8 가중치 (± 활성) |
+| 추가 축 | — | PTQ / QAT, 스케일 규칙 |
+| 지표 | test acc **98.64%** | INT8에서도 **≈98.6–98.72%** 유지 |
+
+**개선을 말할 때 정확한 표현.**  
+새 SOTA 네트워크를 주장하지 않는다.  
+**배포 가능성**을 개선한다: 정수 추론에서도 베이스라인 정확도를 **유지**하고, 실패한 스케일 규칙을 고친다.
+
+---
+
+## 2. 방법론 (슬라이드 1장)
 
 ```
-FP32 Chen checkpoint (98.64%)
+FP32 Chen 체크포인트 (98.64%)
         │
         ├─► PTQ weight-only  ──► ~98.64%
         ├─► QAT weight-only  ──► 98.72%
         └─► PTQ full INT8
                  ├─ max-abs / per-tensor     ──► 47.75%  ✗
-                 └─ p99.9 / per-channel      ──► 98.72%  ✓  → hand off to RQ2
+                 └─ p99.9 / per-channel      ──► 98.72%  ✓  → RQ2(C++)로 인계
 ```
 
-Rounding contract: `docs/ROUNDING.md` (shared with C++).
+반올림 규칙: `docs/ROUNDING.md` (C++와 공유).
 
 ---
 
-## 3. Results to put on PPT (copy-paste)
+## 3. PPT에 넣을 표 (복붙)
 
-**Table 1 — Main**
+**표 1 — 메인**
 
-| Method | Test acc | Δ vs FP32 |
-|--------|----------|-----------|
-| FP32 baseline | 98.64% | — |
+| 방법 | Test acc | FP32 대비 |
+|------|----------|-----------|
+| FP32 베이스라인 | 98.64% | — |
 | PTQ weight-only (per-ch) | 98.64% | 0.00 |
 | QAT weight-only | 98.72% | +0.08 |
 | PTQ full INT8, max | **47.75%** | −50.89 |
 | PTQ full INT8, p99.9 per-ch | **98.72%** | +0.08 |
 
-**Table 2 — Scale ablation (optional, strong for “methodology”)**
+**표 2 — 스케일 ablation (방법론 강조용, 선택)**
 
-| Scale | Acc |
-|-------|-----|
+| 스케일 | Acc |
+|--------|-----|
 | max tensor | 75.7% |
 | max channel | 87.7% |
 | p99.9 tensor | 96.5% |
@@ -79,52 +83,53 @@ Rounding contract: `docs/ROUNDING.md` (shared with C++).
 
 ---
 
-## 4. Five-minute talk script (English, ~1:40 for RQ1 segment)
+## 4. 5분 팀 발표 — RQ1 구간 대본 (한국어, 약 1분 40초)
 
-Use if Muryeol speaks RQ1 only inside the team 5-minute slot (~90–100 seconds).
+> 저희 **베이스라인**은 공식 MSTAR SOC에서 학습한 Chen 스타일 A-ConvNet FP32입니다. 학습은 17도, 테스트는 15도이고, 베이스라인 정확도는 **98.64%**입니다.  
+> **RQ1**에서는 구조와 분할은 그대로 두고, **INT8 양자화**를 적용했을 때 정확도가 얼마나 떨어지는지, 그리고 **PTQ와 QAT** 중 무엇이 도움이 되는지 봤습니다.  
+> **가중치만** INT8로 줄이면 PTQ·QAT 모두 베이스라인과 거의 같습니다. 약 **98.6~98.7%**입니다.  
+> 어려운 경우는 **가중치와 활성 모두** INT8인 full INT8입니다. **max-abs per-tensor**로 캘리브하면 **47.75%**까지 무너집니다. INT8이라고 자동으로 안전한 게 아닙니다.  
+> 활성 스케일을 **채널별 99.9 퍼센타일**로 바꾸면 full INT8이 **98.72%**로 회복됩니다. FP32 베이스라인과 같거나 아주 약간 높습니다.  
+> 정리하면, QAT는 weight-only에서 **아주 약간** 도움이 되고, full INT8의 핵심은 **스케일 설계**입니다. 이 INT8 패키지를 RQ2에서 C++로 돌립니다.
 
-> Our **baseline** is a Chen-style A-ConvNet trained in FP32 on the official MSTAR SOC split—seventeen degrees for training and fifteen for test. That baseline reaches **98.64%** top-1 accuracy.  
-> For **RQ1**, we do not change the architecture or the split. We ask how much accuracy we lose under **INT8** quantization, comparing **PTQ** and **QAT**.  
-> If we quantize **weights only**, both PTQ and QAT stay essentially at the baseline—about **98.6 to 98.7%**. So weight compression is easy.  
-> The hard case is **full INT8**, weights and activations. A naive **max-abs per-tensor** calibration collapses to **47.75%**. That shows INT8 is not automatically safe.  
-> When we switch to **per-channel activation scales at the 99.9th percentile**, full INT8 recovers to **98.72%**—matching or slightly above the FP32 baseline.  
-> So the methodological takeaway: **QAT helps only slightly for weight-only; the real fix for full INT8 is scale design.** That INT8 package is what RQ2 runs in C++.
-
-**Korean cue (same content, for rehearsal).**  
-베이스라인 FP32 98.64% → weight-only는 유지 → full INT8 max는 47%로 실패 → p99.9 채널별 스케일로 98.72% 회복 → QAT보다 스케일이 핵심.
+**한 줄 요약 (슬라이드 하단).**  
+FP32 98.64% 대비 INT8은 스케일만 맞으면 정확도를 잃지 않는다. 실패한 max PTQ(47.75%)를 per-channel p99.9로 98.72%까지 복구한 것이 RQ1의 방법론적 기여다.
 
 ---
 
-## 5. Fifteen-minute video — RQ1 block (~5 minutes)
+## 5. 15분 영상 — RQ1 블록 (~5분)
 
-| Time | Slide | Say |
-|------|-------|-----|
-| 0:00–0:40 | Title + RQ1 question | State RQ1; point to team role (quantization) |
-| 0:40–1:20 | Baseline table | Chen A-ConvNet, SOC, **98.64%** — “this is the baseline” |
-| 1:20–2:20 | Methods diagram | PTQ vs QAT, weight-only vs full, STE / calibration |
-| 2:20–3:40 | Main results table | Emphasize **47.75% vs 98.72%** |
-| 3:40–4:30 | Scale ablation | Why p99.9 per-channel |
-| 4:30–5:00 | Bridge to RQ2 | “This package is exported for the C++ engine” |
-
----
-
-## 6. Q&A ammo
-
-| Question | Short answer |
-|----------|----------------|
-| Did you beat the paper’s CNN? | We reproduce Chen-style FP32 (~98.6%), then keep it under INT8. |
-| Why is INT8 sometimes higher than FP32? | +0.08 pp is within noise / mild regularization from fake-quant; treat as **parity**, not a new SOTA. |
-| Why not only QAT? | Full INT8 failure was calibration; PTQ + p99.9 already recovers 98.72%. |
-| Link to RQ3? | All RQ1 numbers are on **official SOC**, which RQ3 shows is harder than random/azimuth-leaky splits. |
+| 시간 | 슬라이드 | 말할 내용 |
+|------|----------|-----------|
+| 0:00–0:40 | 제목 + RQ1 질문 | RQ1 문장 + 담당(양자화) |
+| 0:40–1:20 | 베이스라인 표 | Chen, SOC, **98.64%** — “이게 베이스라인” |
+| 1:20–2:20 | 방법 다이어그램 | PTQ vs QAT, weight-only vs full, STE/캘리브 |
+| 2:20–3:40 | 메인 결과 표 | **47.75% vs 98.72%** 강조 |
+| 3:40–4:30 | 스케일 ablation | 왜 p99.9 per-channel인지 |
+| 4:30–5:00 | RQ2로 연결 | “이 패키지를 C++ 엔진에 넘긴다” |
 
 ---
 
-## 7. Files to share with teammates
+## 6. Q&A 대비
 
-| File | Audience |
-|------|----------|
-| `artifacts/reports/RQ1_TABLE.md` | English slides / final report |
-| `artifacts/reports/RQ1_TABLE_ko.md` | Team discussion (Korean) |
-| `docs/RQ1_SUMMARY.md` | This pack: script + PPT cues |
+| 질문 | 짧은 답 |
+|------|---------|
+| 논문 CNN보다 좋은가? | Chen 스타일 FP32(~98.6%)를 재현한 뒤, INT8에서도 그 수준을 **유지**했다. |
+| INT8이 FP32보다 높은 이유는? | +0.08 pp는 노이즈/약한 규제 수준으로 보고, **동등**으로 말한다. SOTA 주장 안 함. |
+| 왜 QAT만 안 했나? | full INT8 실패 원인은 캘리브였고, PTQ + p99.9만으로도 98.72%가 나왔다. |
+| RQ3와 관계는? | RQ1 숫자는 전부 **공식 SOC**. RQ3가 random/azimuth 누수 split보다 SOC가 까다롭다는 걸 보여 준다. |
 
-Do **not** overwrite RQ1 headline numbers (98.64 / 98.72 / 47.75) in other experiments.
+---
+
+## 7. 팀원에게 공유할 파일 (이것만)
+
+아래 **3개**를 공유하면 됩니다.
+
+1. `artifacts/reports/RQ1_TABLE_ko.md` — 한국어 결과 표 (PPT 복붙)  
+2. `docs/RQ1_SUMMARY.md` — 이 파일 (대본·구성·Q&A)  
+3. (영문 슬라이드/보고서용) `artifacts/reports/RQ1_TABLE.md`
+
+GitHub: https://github.com/Marshall-Choi/DL_project  
+경로 그대로 `main`에 있습니다.
+
+**덮어쓰지 말 것:** RQ1 헤드라인 숫자 98.64 / 98.72 / 47.75.
