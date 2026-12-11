@@ -1,17 +1,47 @@
+# ---- local data (too large for git / code zip) ----
 data/
 processed/
 runs/
+
+# ---- python / env ----
 .conda/
 .venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# ---- editors / OS ----
 .cursor/
 .claude/
-__pycache__/
-*.pyc
-*.zip
+.idea/
+.vscode/
 .DS_Store
+Thumbs.db
+*~
 
-engine/build/aconvnet_int8
+# ---- build products (rebuild: bash engine/build.sh) ----
+engine/build/
+*.o
+*.obj
+*.exe
+*.out
+*.dSYM/
 
-# Team handoff: track artifacts/ (models, int8, scales, reports)
+# ---- archives & presentation binaries (submit separately) ----
+*.zip
+*.pptx
+Final_Slides*.pdf
+RQ1_발표공유.zip
+카톡_*.txt
+발표흐름_*.txt
+RQ별_*.txt
+
+# ---- track compact artifacts (checkpoints, int8 packages, reports) ----
 !artifacts/
 !artifacts/**

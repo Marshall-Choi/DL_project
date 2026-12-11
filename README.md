@@ -1,124 +1,168 @@
-# DL_project — SAR ATR INT8 파이프라인
+# SAR ATR → INT8 → C++ engine
 
-UNIST CSE36501 · Chen A-ConvNet + **INT8 양자화** + **C++ 추론 (NumPy bit-exact)**
+**UNIST CSE36501 Deep Learning (Fall 2026)**  
+Chen-style A-ConvNet on **MSTAR SOC**, then **INT8 quantization (RQ1)** and a **hand-written INT8 C++ engine (RQ2)**, with **split-validity checks (RQ3)**.
 
-**Repository:** https://github.com/Marshall-Choi/DL_project
-
-| 팀원 | 담당 | 지금 할 일 |
-|------|------|------------|
-| 무열 최 | RQ1 양자화 | **완료** (`artifacts/`) |
-| 이성우 | RQ2 C++ 엔진 | **완료** — C++ test 98.72%, test 2425장 bit-exact (`artifacts/reports/RQ2_TABLE_ko.md`) |
-| 임현석 | RQ3 평가 정직성 | **완료** (PR #1) — split별 FP32 from scratch 재학습 (`artifacts/reports/RQ3_TABLE.md`) |
-
-**팀원 상세 안내 (필독):** [`docs/TEAM_GUIDE.md`](docs/TEAM_GUIDE.md)  
-ViT는 하지 않음.
+**GitHub:** https://github.com/Marshall-Choi/DL_project
 
 ---
 
-## 프로젝트가 말하는 이야기
+## For graders (start here)
 
-1. **메인:** MSTAR SOC에서 10종 분류 CNN을 **INT8**로 줄이고(**RQ1**), **PyTorch 없이 C++**로 같은 답을 내게 한다(**RQ2**).
-2. **부록(RQ3):** 「98%」가 **쉬운 train/test 나누기** 때문에 부풀지 않았는지 확인한다.  
-   → 현석은 **양자화 안 함.** split만 바꿔 **FP32를 처음부터 다시 학습**해 표를 만든다.  
-   → 무열이 준 `.pt`로 **이어 학습하는 게 아님** (공식 98.64%는 **비교 기준 숫자**).
+| What to look at | Where |
+|-----------------|--------|
+| **Baseline** | Chen A-ConvNet **FP32**, official SOC (17°→15°), **98.64%** |
+| **Claim** | Keep that accuracy under **full INT8**, then run it **without PyTorch** in C++, bit-exact |
+| **Headline numbers** | INT8 / C++ **98.72%** · test **2425/2425 bit-exact** · **2.4×** faster · **19×** less RSS (VNNI CPU) |
+| **Result tables** | [`artifacts/reports/RQ1_TABLE.md`](artifacts/reports/RQ1_TABLE.md) · [`RQ2_TABLE.md`](artifacts/reports/RQ2_TABLE.md) · [`RQ3_TABLE.md`](artifacts/reports/RQ3_TABLE.md) |
+| **Story / logic** | [`docs/팀공유_논리흐름_양자화설명.md`](docs/팀공유_논리흐름_양자화설명.md) |
+| **Reproduce C++ (no dataset)** | § [Quick check](#quick-check-no-mstar-download) below |
 
-```
-RQ1 (무열) INT8 정확도     ─┐
-RQ2 (성우) C++ 속도·일치   ─┼─ 메인 제출
-RQ3 (현석) split FP32 표   ─┘   「SOC 점수가 정직한가」
-```
-
----
-
-## 결과 요약 (공식 SOC, seed 12321)
-
-표: [`artifacts/reports/RQ1_TABLE.md`](artifacts/reports/RQ1_TABLE.md) · [`RQ1_TABLE_ko.md`](artifacts/reports/RQ1_TABLE_ko.md) · 발표팩 [`docs/RQ1_SUMMARY.md`](docs/RQ1_SUMMARY.md)
-
-| 설정 | test acc |
-|------|----------|
-| FP32 | **98.64%** |
-| INT8 weight-only PTQ/QAT | ~98.6–98.72% |
-| INT8 full (채널별 p99.9 활성 스케일) | **98.72%** |
-| INT8 full (max 활성 스케일, 구버전) | ~48% — 사용 금지 |
-
-### RQ2 — C++ 엔진 (98.72% 설정, batch 1, CPU)
-
-**전체 요약: [`docs/RQ2_SUMMARY.md`](docs/RQ2_SUMMARY.md)** · 표: [`RQ2_TABLE.md`](artifacts/reports/RQ2_TABLE.md) (영어) · [`RQ2_TABLE_ko.md`](artifacts/reports/RQ2_TABLE_ko.md) (한국어) · 사용법: [`docs/HANDOFF_CPP.md`](docs/HANDOFF_CPP.md)
-
-| 항목 | C++ INT8 (CPU 1코어) | PyTorch FP32 (CPU 1 thread) |
-|------|----------|-------------------------|
-| **test 정확도 (2425장)** | **98.72%** (RQ1과 동일) | 98.64% (FP32) |
-| NumPy 정답과 일치 | **test 2425/2425 bit-exact** (+ 랜덤 입력 384개, 레이어별 전부) | — |
-| 지연 p50 / 최악 | **0.63 / 1.97 ms** | 1.53 / 3.42 ms |
-| 최대 메모리 (프로세스) | **13.7 MB** | 256 MB |
-| 모델 크기 | **299 KB** | 1.2 MB |
-
-C++ 단일 스레드, BLAS 없음. INT8 conv는 AVX-512 VNNI 명령어(`vpdpbusd`/`vpdpwssd`) 사용, VNNI 없는 CPU에서는 같은 결과의 순수 C++ 경로. 측정 PC: Ryzen 7 7840U (WSL2).
-
-- **속도:** PyTorch 1 thread보다 **약 2.4배**, 16 threads보다도 약 1.8배 빠름 (p50). VNNI를 빼면 1.85 ms로 PyTorch보다 느림 → **INT8 속도 이득은 INT8 전용 명령어를 써야 나온다.**
-- **최악 지연:** C++ 1.97 ms, PyTorch 1 thread 3.42 ms, 16 threads 77.9 ms.
-- **GPU (Colab Tesla T4, PyTorch FP32):** p50 0.48 ms. C++ CPU 1코어(0.63 ms)가 GPU에 근접함 (기계가 달라 참고용).
-- **다른 CPU (Colab Intel Xeon, VNNI 없음):** 여기서도 bit-exact. 순수 C++ 경로는 6.6 ms로 PyTorch(3.1 ms)보다 느림 → 위 결론과 같음.
-- **메모리 약 19배, 모델 크기 약 4배 작음.** 정확도는 C++ 실측 98.72% (RQ1과 동일, test 2425장 전부 NumPy 정답과 비트 일치).
-
-**발견한 문제 (확인 필요, 결과에는 영향 없음):**
-1. 채널별 정답지는 `quantize/`를 수정하지 않으려고 `scripts/int_ref_per_channel.py`에 따로 둠. `quantize/int_ref.py`로 옮겨도 되고 그대로 둬도 동작은 같음.
-2. `quantize/rounding.py::quantize_symmetric`은 clip 전에 int32로 바꿔서, `|x/scale| ≥ 2^31`이면 오버플로 (127이어야 할 값이 -128).
-   p99.9 패키지에서 스케일이 거의 0(7.9e-11)인 죽은 채널(conv2 3개, conv3 1개)에 해당. 실제 test 결과(98.72%, 2425장 bit-exact)에는 영향 없음.
-
----
-
-## 30초 시작
-
-```bash
-git clone git@github.com:Marshall-Choi/DL_project.git && cd DL_project
-```
-
-| 역할 | 다음 스텝 |
-|------|-----------|
-| **성우** | `conda activate dl_project` → `bash engine/build.sh` → `python scripts/verify_cpp_engine.py --int8-dir artifacts/int8_package_full_p999 --mode full_int8 --layers` → `python scripts/benchmark_rq2.py` |
-| **현석** | `docs/TEAM_GUIDE.md` 「임현석」절 → split 데이터 준비 → `scripts/train_baseline.py` |
-| **보고** | `artifacts/reports/RQ1_TABLE.md` + `RQ2_TABLE.md` + RQ3 표 |
-
----
-
-## 저장소 구조
+**What we are *not* claiming:** a new SOTA CNN. We reproduce Chen-level FP32, then show INT8 + deployable C++ while **holding accuracy**.
 
 ```text
-artifacts/     모델·INT8·스케일·RQ1/RQ2 표 (Git 포함)
-docs/          TEAM_GUIDE, SHARING, ROUNDING, HANDOFF_CPP
-engine/        C++ 추론
-quantize/      양자화·NumPy ref
-scripts/       학습·검증·벤치 (RQ2: verify_cpp_engine, int_ref_per_channel, benchmark_rq2)
-models/, mstar/
+FP32 baseline (trained) 98.64%
+        │  frozen weights
+        ▼
+RQ1  PTQ full INT8 + per-channel p99.9 scales  →  98.72%
+        │  same package
+        ▼
+RQ2  C++ INT8 engine (bit-exact, + AVX-512 VNNI)  →  same acc, faster / lighter
+        │
+RQ3  Resplit FP32 from scratch  →  SOC score is not an easy-split artifact
 ```
 
-`processed/`·`data/`(학습용 ~9GB)는 **Git 없음**. 현석만 필요 시 서버 경로 또는 `docs/SHARING.md`.
+| Who | RQ | Role |
+|-----|----|------|
+| Muryeol Choi | RQ1 | Quantization (PTQ/QAT, scale ablation) |
+| Sungwoo Lee | RQ2 | C++ INT8 engine, bit-exact, VNNI, benchmarks |
+| Hyunseok Lim | RQ3 | Train/test split honesty (FP32 retrain only) |
 
 ---
 
-## `artifacts/` 핵심
+## Baseline vs what we changed
 
-| 경로 | 용도 |
+| | **Baseline** | **Ours** |
+|--|--------------|----------|
+| Model | A-ConvNet (Chen et al., TGRS 2016) | **Same** |
+| Split | Official SOC 17° train / 15° test | **Same** for RQ1–RQ2 |
+| Precision | FP32 | INT8 weights + activations (full INT8) |
+| Training | From scratch → `fp32_chen_seed12321.pt` | Main path: **frozen** + PTQ scales (QAT only as ablation) |
+| Runtime | PyTorch | Hand-written **C++** (`engine/`) |
+| Metric | **98.64%** | **98.72%** (treat as *on par*, not “better”) |
+
+**Frozen vs trained:** only the FP32 baseline (and RQ3/QAT ablations) is trained. The deploy package and C++ engine do **inference only**.
+
+---
+
+## Results (official SOC, seed 12321)
+
+### RQ1 — Quantization
+
+| Method | Test acc | vs FP32 |
+|--------|----------|---------|
+| FP32 baseline | **98.64%** | — |
+| PTQ weight-only | 98.64% | 0.00 |
+| QAT weight-only | 98.72% | +0.08 |
+| PTQ full INT8, **naive max** | **47.75%** | −50.89 |
+| PTQ full INT8, **per-channel p99.9** (adopted) | **98.72%** | +0.08 |
+
+→ Failure→fix is the methodological point: **scale design**, not a new backbone. Details: [`artifacts/reports/RQ1_TABLE.md`](artifacts/reports/RQ1_TABLE.md), [`docs/RQ1_SUMMARY.md`](docs/RQ1_SUMMARY.md).
+
+### RQ2 — C++ engine (package `artifacts/int8_package_full_p999`)
+
+| | C++ INT8 (1 core) | PyTorch FP32 (1 thread) |
+|--|-------------------|-------------------------|
+| Test acc (2425) | **98.72%** | 98.64% |
+| Bit-exact vs NumPy ref | **2425/2425** | — |
+| Latency p50 / worst | **0.63 / 1.97 ms** | 1.53 / 3.42 ms |
+| Peak RSS | **13.7 MB** | 256 MB |
+| Model size | **299 KB** | 1.2 MB |
+
+Measured on AMD Ryzen 7 7840U (WSL2) with **AVX-512 VNNI**.  
+Without VNNI (plain C++ / Colab Xeon): still bit-exact, but **slower than PyTorch** → speedup needs **INT8 SIMD instructions implemented in our kernels**, not “C++ magic.”  
+Tables: [`RQ2_TABLE.md`](artifacts/reports/RQ2_TABLE.md) · summary: [`docs/RQ2_SUMMARY.md`](docs/RQ2_SUMMARY.md) · fair same-INT8 compare: [`RQ2_FAIR_COMPARE.md`](artifacts/reports/RQ2_FAIR_COMPARE.md).
+
+### RQ3 — Is 98% inflated by the split?
+
+Resplit **only**, retrain FP32 from scratch. SOC stays ~98%; easy splits can look higher; held-out azimuth drops (~89%).  
+→ Main SOC numbers are not an easy-split cheat. [`artifacts/reports/RQ3_TABLE.md`](artifacts/reports/RQ3_TABLE.md).
+
+---
+
+## Quick check (no MSTAR download)
+
+Needs: `g++`, Python 3, `numpy`, `torch` (for optional PyTorch checks).
+
+```bash
+git clone https://github.com/Marshall-Choi/DL_project.git
+cd DL_project
+pip install -r requirements.txt   # torch, numpy, …
+
+# Build C++ engine
+bash engine/build.sh
+
+# Bit-exact check vs NumPy (random inputs; no dataset)
+python scripts/verify_cpp_engine.py \
+  --int8-dir artifacts/int8_package_full_p999 \
+  --mode full_int8 --layers --max-samples 32
+
+# Optional: latency / memory tables (writes under runs/, gitignored)
+# python scripts/benchmark_rq2.py
+```
+
+Full SOC accuracy (2425 chips) needs `processed/aconvnet_128/test_{x,y}.npy` (not in git; see [`docs/SHARING.md`](docs/SHARING.md)):
+
+```bash
+python scripts/eval_cpp_accuracy.py \
+  --int8-dir artifacts/int8_package_full_p999 \
+  --data-dir processed/aconvnet_128
+```
+
+Rounding contract shared by NumPy ref and C++: [`docs/ROUNDING.md`](docs/ROUNDING.md).
+
+---
+
+## Repository layout
+
+```text
+README.md                 ← you are here (grader entry)
+Proposal_Written.tex/.pdf
+artifacts/                tracked: checkpoints, INT8 packages, result tables
+  checkpoints/fp32_chen_seed12321.pt     FP32 baseline (98.64%)
+  int8_package_full_p999/                ★ deploy package (98.72%)
+  reports/RQ{1,2,3}_*.md                 result tables
+docs/                     RQ summaries, ROUNDING, HANDOFF_CPP, TEAM_GUIDE
+engine/                   C++ INT8 inference (+ vnni_kernels.hpp)
+quantize/                 PTQ / QAT / NumPy int ref
+scripts/                  train, calibrate, export, verify, benchmark
+models/aconvnet.py        A-ConvNet
+mstar/                    MSTAR I/O & SOC helpers
+```
+
+**Not in git (on purpose):** `data/`, `processed/`, `runs/`, `engine/build/` — see `.gitignore`. Rebuild the binary with `bash engine/build.sh`.
+
+| Path | Role |
 |------|------|
-| `checkpoints/fp32_chen_seed12321.pt` | 공식 FP32 (98.64%) — **현석 비교용, fine-tune용 아님** |
-| `checkpoints/qat_weight_only.pt` | QAT weight-only |
-| `int8_package_full_p999/` | **C++ 메인 패키지 (98.72%)**: FP32 백본 INT8 가중치 + 채널별 p99.9 활성 스케일 (`act_scales/*.npy`) |
-| `int8_package/` | QAT 백본 INT8 가중치 + 옛 per-tensor 스케일 (weight_only·레거시 비교용) |
-| `act_scales/full_int8_p999_ch.pt` | full INT8 활성 스케일 원본. **FP32 체크포인트로 캘리브됨** → `scripts/export_full_int8_package.py`가 위 패키지로 변환 |
+| `artifacts/int8_package_full_p999/` | **Main** full-INT8 package for RQ2 |
+| `artifacts/int8_package/` | Legacy / weight-only comparisons (do **not** use as the 98.72% story) |
+| `artifacts/act_scales/full_int8_p999_ch.pt` | Activation scales (calibrated on FP32) |
 
 ---
 
-## 연구 질문 ↔ 문서
+## Document map by RQ
 
-| RQ | 문서 |
-|----|------|
-| RQ1 | `artifacts/reports/`, `quantize/` |
-| RQ2 | `docs/HANDOFF_CPP.md`, `artifacts/reports/RQ2_TABLE.md`, `engine/` |
-| RQ3 | `docs/TEAM_GUIDE.md` (임현석 절) |
+| RQ | Read first | Code |
+|----|------------|------|
+| RQ1 | [`docs/RQ1_SUMMARY.md`](docs/RQ1_SUMMARY.md), [`RQ1_TABLE.md`](artifacts/reports/RQ1_TABLE.md) | `quantize/`, `scripts/quantize_eval.py`, `recover_full_int8.py` |
+| RQ2 | [`docs/RQ2_SUMMARY.md`](docs/RQ2_SUMMARY.md), [`HANDOFF_CPP.md`](docs/HANDOFF_CPP.md) | `engine/`, `scripts/verify_cpp_engine.py`, `benchmark_rq2.py` |
+| RQ3 | [`artifacts/reports/RQ3_TABLE.md`](artifacts/reports/RQ3_TABLE.md), [`TEAM_GUIDE.md`](docs/TEAM_GUIDE.md) | `scripts/make_split.py`, `train_baseline.py` |
+| Full narrative | [`docs/팀공유_논리흐름_양자화설명.md`](docs/팀공유_논리흐름_양자화설명.md) | — |
 
 ---
 
-## 참고
+## References
 
-Chen et al. TGRS 2016 · Jacob et al. CVPR 2018 · MSTAR Public Release (AFRL SDMS)
+- Chen et al., *Target Classification Using the Deep Convolutional Networks for SAR Images*, IEEE TGRS 2016 (A-ConvNet / SOC protocol).
+- Jacob et al., *Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference*, CVPR 2018 (QAT / STE).
+- MSTAR Public Target Chips (AFRL SDMS).

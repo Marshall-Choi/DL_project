@@ -23,6 +23,7 @@
   - `verify_cpp_engine.py`: 경로를 `artifacts/`로 맞추고 `--layers`(레이어별 비교), `--torch-check`(PyTorch 시뮬레이터와 비교) 옵션을 추가함.
   - `benchmark_rq2.py`: 벤치를 돌리고 표를 생성함. 영어판 `artifacts/reports/RQ2_TABLE.md`, 한국어판 `RQ2_TABLE_ko.md`.
     측정 원본 숫자는 `artifacts/reports/rq2_raw/`.
+  - `benchmark_fair_int8.py`: **같은 INT8 패키지**에서 C++ vs PyTorch fake-quant vs NumPy를 공정 비교 → `RQ2_FAIR_COMPARE(_ko).md`.
   - `eval_cpp_accuracy.py`: test 데이터가 있을 때 정확도를 잼. test 파일만 있어도 됨.
   - `benchmark_gpu.py`, `run_rq2_colab.sh`: Colab(T4)에서 GPU 비교 행과 다른 CPU에서의 벤치를 한 번에 측정.
 - **문서:** README, `docs/HANDOFF_CPP.md`, `docs/TEAM_GUIDE.md`(RQ2·RQ3 상태), `docs/ROUNDING.md`를 업데이트함.
@@ -89,11 +90,27 @@ test 칩은 팀 드라이브의 `aconvnet_128.tgz` (Git 밖). `python scripts/ev
 - 이 CPU에서도 C++ = NumPy 정답지 **bit-exact** (logits 32/32, 레이어 5개 전부), PyTorch 시뮬레이터와 argmax 100%.
 - AMD → Intel로 CPU가 바뀌어도 결과가 비트까지 같음.
 
+**공정 비교 (같은 INT8 패키지, 실행기만 다름) — Apple M4 Pro**
+
+기존 표는 C++ INT8 vs PyTorch **FP32**라 양자화와 런타임이 섞인다. `scripts/benchmark_fair_int8.py`로 **동일 `int8_package_full_p999`** 위에서 C++ / PyTorch full-INT8 fake-quant / NumPy 정답지를 맞댔다. 상세: `artifacts/reports/RQ2_FAIR_COMPARE_ko.md`.
+
+| 지표 | C++ INT8 | PyTorch 같은 INT8 (fake-quant) | 배율 |
+|---|---|---|---|
+| Peak RSS | **9.2 MiB** | 198 MiB | **~22× 절약** |
+| 콜드스타트 (기동+로드+1회) | **6.9 ms** | 772 ms | **~112×** |
+| 효율 (inf/s per MiB) | **46.6** | 3.2 | **~14×** |
+| 정상 상태 p50 (이미 로드) | 2.33 ms | 1.56 ms | (이 Mac은 PyTorch 유리) |
+| vs NumPy 동일 산술 p50 | 2.33 ms | — | NumPy 37.5 ms → C++ **~16×** |
+| bit-exact / 동일 argmax | 128/128 | 일치 | 답 유지 |
+
+→ **엔진 효용**의 공정 근거는 “같은 모델에서 메모리·콜드스타트·효율”이다. 순수 ms 우위는 VNNI x86(`RQ2_TABLE`)에서 성립하고, INT8 SIMD가 없으면 정상 상태 지연은 PyTorch가 앞설 수 있다(정직하게 표기).
+
 ### 해석
 
 - **정확성:** C++ 엔진은 test 2425장 전부에서 정답지와 비트 단위로 같은 답을 내고, test 정확도 98.72%로 RQ1을 그대로 재현함. PyTorch 없이 같은 결과를 낸다는 RQ2의 정확성 질문에 "예".
-- **속도: C++ INT8이 PyTorch FP32보다 빠름.**
+- **속도: VNNI 있는 CPU에서는 C++ INT8이 PyTorch FP32보다 빠름.**
   - 1 thread 대비 약 **2.4배**, 16 threads 대비 약 1.8배 (p50 기준). C++는 단일 스레드임.
+- **같은 INT8 모델끼리 보면:** 메모리·콜드스타트·배포 크기가 엔진의 핵심 이득이고, 정상 상태 ms는 하드웨어(INT8 SIMD)에 달림 (`RQ2_FAIR_COMPARE_ko.md`).
 - **INT8 속도 이득은 INT8 전용 명령어가 있어야 나옴.**
   - 같은 엔진에서 VNNI만 빼면 1.85 ms로 PyTorch(oneDNN 최적화 커널)보다 느림.
   - 즉 "INT8이면 자동으로 빠르다"가 아니라, **정수 연산을 한 번에 처리하는 하드웨어 명령어를 써야 속도 이득이 난다**는 게 결과임.
